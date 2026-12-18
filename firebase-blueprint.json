@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private practitioner profile anchored to Firebase Auth UID for cross-copy cloud synchronization.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "VocalAttempt": {
+      "title": "VocalAttempt",
+      "description": "Recorded vocal training evaluation and metadata synced across app copies without raw audio binaries.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "exerciseId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "exerciseCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "phase": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "blockNumber": {
+          "type": "number"
+        },
+        "exerciseTitle": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "part": {
+          "type": "string",
+          "enum": ["A", "B", "unica"]
+        },
+        "expectedText": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "excerptId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "excerptTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "levelLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "bpm": {
+          "type": "number"
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "selfObservationChecked": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "evaluation": {
+          "type": "object"
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "exerciseId",
+        "blockNumber",
+        "exerciseTitle",
+        "part",
+        "createdAt",
+        "durationSec",
+        "mimeType",
+        "evaluation",
+        "syncedAt"
+      ]
+    },
+    "PartAProgress": {
+      "title": "PartAProgress",
+      "description": "Map of completed Part A preparation exercises per practitioner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedIds": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "completedIds", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only user profile document storing verified identity metadata."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/VocalAttempt"
+      },
+      "description": "Practitioner vocal session analyses synced across app copies."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": {
+        "$ref": "#/entities/PartAProgress"
+      },
+      "description": "Practitioner Part A completion state synced across app copies."
+    }
+  }
+}

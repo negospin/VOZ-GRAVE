@@ -1,0 +1,6 @@
+{
+  "name": "MEU GRAVE · Treino Vocal",
+  "description": "Laboratório de treino vocal para construir profundidade, fluxo, clareza, articulação, presença e expressão por meio de exercícios progressivos e leitura guiada.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

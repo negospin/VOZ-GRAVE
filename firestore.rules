@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net (default deny catch-all)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data is map
+        && data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Evaluation Submap
+    function isValidEvaluation(ev) {
+      return ev is map
+        && ev.keys().hasAll(['overallScore', 'reliability', 'reliabilityNote', 'origin', 'mainMetrics', 'additionalCriteria', 'legacyUniqueCriteria', 'feedback', 'evaluatedAt'])
+        && ev.keys().hasOnly([
+          'overallScore', 'reliability', 'reliabilityNote', 'origin', 'mainMetrics',
+          'additionalCriteria', 'legacyUniqueCriteria', 'block11Criteria', 'respiratoryControl',
+          'feedback', 'overallRecommendedAction', 'strengths', 'priorityImprovements',
+          'criteriaRelations', 'nextAttemptGuidance', 'appliedWeights', 'transcription',
+          'wordDiffs', 'signalStats', 'evaluatedAt', 'errorMessage'
+        ])
+        && ev.overallScore is number
+        && ev.overallScore >= 0
+        && ev.overallScore <= 10
+        && ev.reliability is string
+        && ev.reliability.size() <= 30
+        && ev.reliabilityNote is string
+        && ev.reliabilityNote.size() <= 500
+        && ev.origin is string
+        && ev.origin in ['Estimativa local', 'Analisado por IA', 'Aguardando análise IA']
+        && ev.mainMetrics is map
+        && ev.additionalCriteria is list
+        && ev.additionalCriteria.size() <= 30
+        && ev.legacyUniqueCriteria is list
+        && ev.legacyUniqueCriteria.size() <= 20
+        && ev.feedback is string
+        && ev.feedback.size() <= 2000
+        && ev.evaluatedAt is string
+        && ev.evaluatedAt.size() <= 64
+        && (!ev.keys().hasAny(['overallRecommendedAction']) || (ev.overallRecommendedAction is string && ev.overallRecommendedAction.size() <= 1000))
+        && (!ev.keys().hasAny(['strengths']) || (ev.strengths is list && ev.strengths.size() <= 10))
+        && (!ev.keys().hasAny(['priorityImprovements']) || (ev.priorityImprovements is list && ev.priorityImprovements.size() <= 10))
+        && (!ev.keys().hasAny(['criteriaRelations']) || (ev.criteriaRelations is string && ev.criteriaRelations.size() <= 1500))
+        && (!ev.keys().hasAny(['nextAttemptGuidance']) || (ev.nextAttemptGuidance is string && ev.nextAttemptGuidance.size() <= 1500))
+        && (!ev.keys().hasAny(['appliedWeights']) || ev.appliedWeights is map)
+        && (!ev.keys().hasAny(['transcription']) || (ev.transcription is string && ev.transcription.size() <= 15000))
+        && (!ev.keys().hasAny(['wordDiffs']) || (ev.wordDiffs is list && ev.wordDiffs.size() <= 600))
+        && (!ev.keys().hasAny(['signalStats']) || ev.signalStats is map)
+        && (!ev.keys().hasAny(['errorMessage']) || (ev.errorMessage is string && ev.errorMessage.size() <= 500))
+        && (!ev.keys().hasAny(['block11Criteria']) || (ev.block11Criteria is list && ev.block11Criteria.size() <= 10))
+        && (!ev.keys().hasAny(['respiratoryControl']) || ev.respiratoryControl is map);
+    }
+
+    // Validation Blueprint: VocalAttempt
+    function isValidVocalAttempt(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'uid', 'exerciseId', 'blockNumber', 'exerciseTitle', 'part', 'createdAt', 'durationSec', 'mimeType', 'evaluation', 'syncedAt'])
+        && data.keys().hasOnly([
+          'id', 'uid', 'exerciseId', 'exerciseCode', 'phase', 'blockNumber', 'exerciseTitle',
+          'part', 'expectedText', 'excerptId', 'excerptTitle', 'mode', 'levelLabel',
+          'bpm', 'style', 'selfObservationChecked', 'createdAt', 'durationSec', 'mimeType',
+          'evaluation', 'syncedAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.exerciseId is string
+        && data.exerciseId.size() >= 1
+        && data.exerciseId.size() <= 64
+        && data.blockNumber is number
+        && data.blockNumber >= 1
+        && data.blockNumber <= 20
+        && data.exerciseTitle is string
+        && data.exerciseTitle.size() >= 1
+        && data.exerciseTitle.size() <= 250
+        && data.part is string
+        && data.part in ['A', 'B', 'unica']
+        && data.createdAt is string
+        && data.createdAt.size() >= 1
+        && data.createdAt.size() <= 64
+        && data.durationSec is number
+        && data.durationSec >= 0
+        && data.durationSec <= 3600
+        && data.mimeType is string
+        && data.mimeType.size() >= 1
+        && data.mimeType.size() <= 80
+        && isValidEvaluation(data.evaluation)
+        && data.syncedAt is timestamp
+        && (!data.keys().hasAny(['exerciseCode']) || (data.exerciseCode is string && data.exerciseCode.size() <= 32))
+        && (!data.keys().hasAny(['phase']) || (data.phase is string && data.phase.size() <= 120))
+        && (!data.keys().hasAny(['expectedText']) || (data.expectedText is string && data.expectedText.size() <= 12000))
+        && (!data.keys().hasAny(['excerptId']) || (data.excerptId is string && data.excerptId.size() <= 64))
+        && (!data.keys().hasAny(['excerptTitle']) || (data.excerptTitle is string && data.excerptTitle.size() <= 200))
+        && (!data.keys().hasAny(['mode']) || (data.mode is string && data.mode.size() <= 64))
+        && (!data.keys().hasAny(['levelLabel']) || (data.levelLabel is string && data.levelLabel.size() <= 64))
+        && (!data.keys().hasAny(['bpm']) || (data.bpm is number && data.bpm >= 0 && data.bpm <= 400))
+        && (!data.keys().hasAny(['style']) || (data.style is string && data.style.size() <= 64))
+        && (!data.keys().hasAny(['selfObservationChecked']) || (
+          data.selfObservationChecked is list
+          && data.selfObservationChecked.size() <= 30
+          && (data.selfObservationChecked.size() == 0 || data.selfObservationChecked[0] is string)
+        ));
+    }
+
+    // Validation Blueprint: PartAProgress
+    function isValidPartAProgress(data) {
+      return data is map
+        && data.keys().hasAll(['uid', 'completedIds', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'completedIds', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.completedIds is map
+        && data.completedIds.size() <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+
+      match /attempts/{attemptId} {
+        allow get: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow list: if isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && isValidVocalAttempt(incoming())
+          && incoming().id == attemptId
+          && incoming().syncedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && isValidVocalAttempt(incoming())
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().exerciseId == existing().exerciseId
+          && incoming().blockNumber == existing().blockNumber
+          && incoming().part == existing().part
+          && incoming().createdAt == existing().createdAt
+          && incoming().syncedAt == request.time
+          && existing().evaluation.origin != 'Analisado por IA'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['evaluation', 'syncedAt']);
+        allow delete: if false;
+      }
+
+      match /progress/{progressId} {
+        allow get: if isValidId(userId)
+          && isValidId(progressId)
+          && progressId == 'partA'
+          && isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow list: if isOwner(userId)
+          && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(progressId)
+          && progressId == 'partA'
+          && isOwner(userId)
+          && isValidPartAProgress(incoming())
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(progressId)
+          && progressId == 'partA'
+          && isOwner(userId)
+          && isValidPartAProgress(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completedIds', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}
